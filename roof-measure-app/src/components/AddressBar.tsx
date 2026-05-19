@@ -36,12 +36,13 @@ export default function AddressBar() {
       const trace = await autoTraceAtPoint({ lat: result.lat, lng: result.lng });
       if (!trace.ok) {
         if (trace.reason === 'not-found') {
-          setNotice('No OSM building footprint at this address — trace by hand.', 'info');
+          setNotice('No building footprint found at this address — trace by hand.', 'info');
         } else if (trace.reason === 'error') {
-          setNotice('Auto-trace failed (network or Overpass). Trace by hand.', 'error');
+          setNotice('Auto-trace failed. Check your connection and try again.', 'error');
         }
       } else {
-        setNotice('Auto-traced from OSM. Confirm pitch and tag edges.', 'info');
+        const src = trace.source === 'usa-structures' ? 'USA Structures' : 'OSM';
+        setNotice(`Auto-traced from ${src}. Confirm pitch and tag edges.`, 'info');
       }
     } catch (err) {
       setError('Geocoding failed. Check your connection.');

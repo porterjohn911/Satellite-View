@@ -119,12 +119,13 @@ export default function MapView() {
         const trace = await autoTraceAtPoint({ lat, lng });
         if (!trace.ok) {
           if (trace.reason === 'not-found') {
-            setNotice('No OSM building footprint at this point — trace by hand.', 'info');
+            setNotice('No building footprint found at this point — trace by hand.', 'info');
           } else if (trace.reason === 'error') {
-            setNotice('Auto-trace failed (network or Overpass). Trace by hand.', 'error');
+            setNotice('Auto-trace failed. Check your connection and try again.', 'error');
           }
         } else {
-          setNotice('Auto-traced from OSM. Confirm pitch and tag edges.', 'info');
+          const src = trace.source === 'usa-structures' ? 'USA Structures' : 'OSM';
+          setNotice(`Auto-traced from ${src}. Confirm pitch and tag edges.`, 'info');
         }
       } finally {
         setPickBusy(false);
@@ -212,7 +213,7 @@ export default function MapView() {
       )}
       {autoTracing && !pickingLocation && (
         <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-amber text-ink px-4 py-2 font-display text-xs uppercase tracking-wider shadow-lg pointer-events-none">
-          Pulling OSM building footprint…
+          Looking up building footprint…
         </div>
       )}
       {notice && (

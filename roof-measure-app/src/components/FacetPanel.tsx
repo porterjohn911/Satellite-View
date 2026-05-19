@@ -38,10 +38,13 @@ export default function FacetPanel() {
     const trace = await autoTraceAtPoint(activeJob.center);
     if (!trace.ok) {
       if (trace.reason === 'not-found') {
-        setNotice('Still no OSM footprint at the job center — trace by hand.', 'info');
+        setNotice('Still no building footprint at the job center — trace by hand.', 'info');
       } else if (trace.reason === 'error') {
         setNotice('Auto-trace failed. Check your connection.', 'error');
       }
+    } else {
+      const src = trace.source === 'usa-structures' ? 'USA Structures' : 'OSM';
+      setNotice(`Auto-traced from ${src}. Confirm pitch and tag edges.`, 'info');
     }
   }
 
@@ -86,7 +89,7 @@ export default function FacetPanel() {
               disabled={autoTracing}
               className="field-btn field-btn-primary"
             >
-              {autoTracing ? 'Pulling OSM…' : 'Auto-trace from OSM'}
+              {autoTracing ? 'Looking up…' : 'Auto-trace building'}
             </button>
           </div>
         )}
