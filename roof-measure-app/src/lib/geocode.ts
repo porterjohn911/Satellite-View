@@ -34,3 +34,24 @@ export async function geocodeAddress(query: string): Promise<GeocodeResult | nul
     lng: parseFloat(first.lon),
   };
 }
+
+// Reverse geocoding: lat/lng -> human-readable address.
+// Used by the "pick on map" flow so the user can drop a pin instead of typing.
+//
+// Docs: https://nominatim.org/release-docs/latest/api/Reverse/
+export async function reverseGeocode(lat: number, lng: number): Promise<string | null> {
+  const url = new URL('https://nominatim.openstreetmap.org/reverse');
+  url.searchParams.set('lat', lat.toString());
+  url.searchParams.set('lon', lng.toString());
+  url.searchParams.set('format', 'jsonv2');
+  url.searchParams.set('zoom', '18');
+  url.searchParams.set('addressdetails', '0');
+
+  const res = await fetch(url.toString(), {
+    headers: { 'Accept': 'application/json' },
+  });
+  if (!res.ok) throw new Error(`Reverse geocoding failed: ${res.status}`);
+
+  const data = (await res.json()) as { display_name?: string };
+  return data.display_name ?? null;
+}

@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { useStore, useActiveJob, useActiveFacet } from '../lib/store';
+import { reverseGeocode } from '../lib/geocode';
 import type { Facet } from '../types';
 
 // ---- Tile layer choices ----
@@ -31,6 +32,10 @@ export default function MapView() {
   const addVertex = useStore((s) => s.addVertexToActiveFacet);
   const finishFacet = useStore((s) => s.finishActiveFacet);
   const setActiveFacet = useStore((s) => s.setActiveFacet);
+  const pickingLocation = useStore((s) => s.pickingLocation);
+  const setPickingLocation = useStore((s) => s.setPickingLocation);
+  const createJob = useStore((s) => s.createJob);
+  const [pickBusy, setPickBusy] = useState(false);
 
   // Initialize the map once.
   useEffect(() => {
@@ -76,6 +81,10 @@ export default function MapView() {
     if (!map) return;
 
     const onClick = (e: L.LeafletMouseEvent) => {
+      if (pickingLocation) {
+        void handlePickClick(e.latlng.lat, e.latlng.lng);
+        return;
+      }
       if (isDrawing) {
         addVertex({ lat: e.latlng.lat, lng: e.latlng.lng });
       }
@@ -84,17 +93,45 @@ export default function MapView() {
       if (isDrawing) finishFacet();
     };
 
+    async function handlePickClick(lat: number, lng: number) {
+      if (pickBusy) return;
+      setPickBusy(true);
+      try {
+        let address: string;
+        try {
+          const result = await reverseGeocode(lat, lng);
+          address = result ?? `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+        } catch {
+          address = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+        }
+        createJob({
+          customerName: 'New Job',
+          address,
+          center: { lat, lng },
+        });
+      } finally {
+        setPickBusy(false);
+        setPickingLocation(false);
+      }
+    }
+
     map.on('click', onClick);
     map.on('dblclick', onDblClick);
     // Disable map's default double-click zoom while drawing so it doesn't fight finishing the polygon.
     if (isDrawing) map.doubleClickZoom.disable();
     else map.doubleClickZoom.enable();
 
+    // Crosshair cursor while picking a location.
+    const container = map.getContainer();
+    if (pickingLocation) container.style.cursor = 'crosshair';
+    else container.style.cursor = '';
+
     return () => {
       map.off('click', onClick);
       map.off('dblclick', onDblClick);
+      container.style.cursor = '';
     };
-  }, [isDrawing, addVertex, finishFacet]);
+  }, [isDrawing, addVertex, finishFacet, pickingLocation, pickBusy, createJob, setPickingLocation]);
 
   // Fly to the active job's location when it changes.
   useEffect(() => {
@@ -126,12 +163,13 @@ export default function MapView() {
   return (
     <div className="relative w-full h-full">
       <div ref={mapDivRef} className="absolute inset-0" />
-      {!activeJob && (
+      {!activeJob && !pickingLocation && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <div className="bg-ink/80 border border-slate px-6 py-4 text-center max-w-sm">
             <div className="field-label mb-2">No active job</div>
             <div className="text-sm text-chalk/80">
-              Enter a customer name and address above, then press <span className="text-amber">Locate</span> to begin.
+              Type an address above and press <span className="text-amber">Locate</span>, or zoom in and use{' '}
+              <span className="text-amber">Pick on map</span> to drop a pin.
             </div>
           </div>
         </div>
@@ -139,6 +177,11 @@ export default function MapView() {
       {isDrawing && (
         <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-amber text-ink px-4 py-2 font-display text-xs uppercase tracking-wider shadow-lg pointer-events-none">
           Tap to add points · Double-tap to finish
+        </div>
+      )}
+      {pickingLocation && (
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-amber text-ink px-4 py-2 font-display text-xs uppercase tracking-wider shadow-lg pointer-events-none">
+          {pickBusy ? 'Resolving address…' : 'Tap the map to drop a pin'}
         </div>
       )}
     </div>

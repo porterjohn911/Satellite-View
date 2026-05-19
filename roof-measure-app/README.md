@@ -2,6 +2,19 @@
 
 A roof measurement tool for contractors. Trace roofs on aerial imagery, get accurate area and linear footage measurements, export diagrams.
 
+## Live demo
+
+Pushes to `main` deploy to GitHub Pages via `.github/workflows/deploy.yml`. Once Pages is enabled (Settings → Pages → Source: **GitHub Actions**) the live URL is:
+
+**https://porterjohn911.github.io/Satellite-View/**
+
+## Locating a property
+
+Two ways to start a job:
+
+- **Address search.** Type in the address bar and press **Locate**. Uses OpenStreetMap Nominatim.
+- **Pick on map.** Pan/zoom the map to the property, press **Pick on map**, then tap. The pin is reverse-geocoded to an address.
+
 ## What's working in this prototype
 
 - ✅ Address geocoding (free, via OpenStreetMap Nominatim)
