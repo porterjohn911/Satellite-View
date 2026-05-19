@@ -46,7 +46,7 @@ html, body, #root {
 
 .field-input {
   @apply bg-ink border border-slate text-chalk px-3 py-2 text-sm
-         focus:outline-none focus:border-amber placeholder:text-slate-500;
+         focus:outline-none focus:border-amber placeholder:text-chalk/40;
 }
 
 .field-label {
