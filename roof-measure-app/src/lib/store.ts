@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { Job, Facet, LatLng, EdgeType } from '../types';
 import { loadJobs, saveJobs } from './storage';
-import { fetchBuildingAtPoint } from './buildings';
+import { fetchBuildingAtPoint, type BuildingSource } from './buildings';
 
 // Color palette for distinguishing facets visually on the map.
 const FACET_COLORS = [
@@ -29,7 +29,7 @@ type State = {
 };
 
 export type AutoTraceResult =
-  | { ok: true; facetId: string; tags: Record<string, string> }
+  | { ok: true; facetId: string; source: BuildingSource; tags: Record<string, string> }
   | { ok: false; reason: 'no-job' | 'not-found' | 'error' };
 
 type Actions = {
@@ -284,7 +284,7 @@ export const useStore = create<State & Actions>((set, get) => ({
       );
       saveJobs(next);
       set({ jobs: next, activeFacetId: facetId, isDrawing: false });
-      return { ok: true, facetId, tags: building.tags };
+      return { ok: true, facetId, source: building.source, tags: building.tags };
     } catch {
       return { ok: false, reason: 'error' };
     } finally {
