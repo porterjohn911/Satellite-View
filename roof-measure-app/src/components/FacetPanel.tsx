@@ -29,6 +29,21 @@ export default function FacetPanel() {
   const setFacetPitch = useStore((s) => s.setFacetPitch);
   const setEdgeType = useStore((s) => s.setEdgeType);
   const renameFacet = useStore((s) => s.renameFacet);
+  const autoTraceAtPoint = useStore((s) => s.autoTraceAtPoint);
+  const autoTracing = useStore((s) => s.autoTracing);
+  const setNotice = useStore((s) => s.setNotice);
+
+  async function retryAutoTrace() {
+    if (!activeJob) return;
+    const trace = await autoTraceAtPoint(activeJob.center);
+    if (!trace.ok) {
+      if (trace.reason === 'not-found') {
+        setNotice('Still no OSM footprint at the job center — trace by hand.', 'info');
+      } else if (trace.reason === 'error') {
+        setNotice('Auto-trace failed. Check your connection.', 'error');
+      }
+    }
+  }
 
   if (!activeJob) {
     return (
@@ -60,9 +75,19 @@ export default function FacetPanel() {
 
       <div className="flex-1 overflow-y-auto thin-scroll">
         {activeJob.facets.length === 0 && (
-          <div className="p-6 text-sm text-chalk/60">
-            No facets yet. Tap <span className="text-amber">New Facet</span>, then tap points on the roof.
-            Double-tap to finish.
+          <div className="p-6 text-sm text-chalk/60 space-y-3">
+            <div>
+              No facets yet. Try <span className="text-amber">Auto-trace</span> to pull the
+              building footprint from OpenStreetMap, or use{' '}
+              <span className="text-amber">+ New Facet</span> to trace by hand.
+            </div>
+            <button
+              onClick={retryAutoTrace}
+              disabled={autoTracing}
+              className="field-btn field-btn-primary"
+            >
+              {autoTracing ? 'Pulling OSM…' : 'Auto-trace from OSM'}
+            </button>
           </div>
         )}
 

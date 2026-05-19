@@ -15,6 +15,20 @@ Two ways to start a job:
 - **Address search.** Type in the address bar and press **Locate**. Uses OpenStreetMap Nominatim.
 - **Pick on map.** Pan/zoom the map to the property, press **Pick on map**, then tap. The pin is reverse-geocoded to an address.
 
+Either way, the app then tries to **auto-trace** the roof from the OpenStreetMap building footprint at that point. If OSM has a building polygon there, you get a measured facet in one click — confirm the pitch, tag the edges, done. If OSM doesn't have the building, a notice tells you to trace by hand.
+
+### What auto-trace does and doesn't do
+
+- ✅ Free, no API key (uses the public Overpass API).
+- ✅ Excellent coverage for commercial buildings, schools, and most established residential areas.
+- ⚠️ Spotty in new subdivisions where OSM hasn't been mapped yet. Fall back to manual tracing.
+- ⚠️ Returns the **building footprint**, not the true roof outline. For simple gable/hip roofs the two match closely; complex multi-facet roofs still need manual splitting into planes.
+- ⚠️ Pitch defaults to 6/12 (typical US residential). There's no way to derive pitch from a 2D footprint — confirm it from a site visit or the assessor record.
+
+### Property/assessor data — what's available
+
+OSM tags returned with the footprint may include `building`, `building:levels`, `addr:*`, `name`, etc. — that's used to name the facet when available. **Full parcel/assessor data** (owner, lot size, beds/baths, year built, assessed value) requires a paid API. If you want that, [Regrid](https://regrid.com/api) covers ~150M US parcels at low per-lookup pricing. Ask Claude to wire it up; you'll need to provide an API key.
+
 ## What's working in this prototype
 
 - ✅ Address geocoding (free, via OpenStreetMap Nominatim)
