@@ -35,6 +35,11 @@ export default function MapView() {
   const pickingLocation = useStore((s) => s.pickingLocation);
   const setPickingLocation = useStore((s) => s.setPickingLocation);
   const createJob = useStore((s) => s.createJob);
+  const autoTraceAtPoint = useStore((s) => s.autoTraceAtPoint);
+  const setNotice = useStore((s) => s.setNotice);
+  const notice = useStore((s) => s.notice);
+  const clearNotice = useStore((s) => s.clearNotice);
+  const autoTracing = useStore((s) => s.autoTracing);
   const [pickBusy, setPickBusy] = useState(false);
 
   // Initialize the map once.
@@ -109,9 +114,20 @@ export default function MapView() {
           address,
           center: { lat, lng },
         });
+        setPickingLocation(false);
+
+        const trace = await autoTraceAtPoint({ lat, lng });
+        if (!trace.ok) {
+          if (trace.reason === 'not-found') {
+            setNotice('No OSM building footprint at this point — trace by hand.', 'info');
+          } else if (trace.reason === 'error') {
+            setNotice('Auto-trace failed (network or Overpass). Trace by hand.', 'error');
+          }
+        } else {
+          setNotice('Auto-traced from OSM. Confirm pitch and tag edges.', 'info');
+        }
       } finally {
         setPickBusy(false);
-        setPickingLocation(false);
       }
     }
 
@@ -131,7 +147,17 @@ export default function MapView() {
       map.off('dblclick', onDblClick);
       container.style.cursor = '';
     };
-  }, [isDrawing, addVertex, finishFacet, pickingLocation, pickBusy, createJob, setPickingLocation]);
+  }, [
+    isDrawing,
+    addVertex,
+    finishFacet,
+    pickingLocation,
+    pickBusy,
+    createJob,
+    setPickingLocation,
+    autoTraceAtPoint,
+    setNotice,
+  ]);
 
   // Fly to the active job's location when it changes.
   useEffect(() => {
@@ -182,6 +208,24 @@ export default function MapView() {
       {pickingLocation && (
         <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-amber text-ink px-4 py-2 font-display text-xs uppercase tracking-wider shadow-lg pointer-events-none">
           {pickBusy ? 'Resolving address…' : 'Tap the map to drop a pin'}
+        </div>
+      )}
+      {autoTracing && !pickingLocation && (
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-amber text-ink px-4 py-2 font-display text-xs uppercase tracking-wider shadow-lg pointer-events-none">
+          Pulling OSM building footprint…
+        </div>
+      )}
+      {notice && (
+        <div
+          className={`absolute bottom-3 left-1/2 -translate-x-1/2 max-w-md px-4 py-2 font-display text-xs uppercase tracking-wider shadow-lg cursor-pointer ${
+            notice.tone === 'error'
+              ? 'bg-red-900 text-chalk border border-red-700'
+              : 'bg-steel text-chalk border border-amber'
+          }`}
+          onClick={clearNotice}
+          title="Dismiss"
+        >
+          {notice.message}
         </div>
       )}
     </div>

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { Job, Facet, LatLng, EdgeType } from '../types';
 import { loadJobs, saveJobs } from './storage';
+import { fetchBuildingAtPoint } from './buildings';
 
 // Color palette for distinguishing facets visually on the map.
 const FACET_COLORS = [
@@ -23,7 +24,13 @@ type State = {
   activeFacetId: string | null;
   isDrawing: boolean;
   pickingLocation: boolean;
+  autoTracing: boolean;
+  notice: { message: string; tone: 'info' | 'error' } | null;
 };
+
+export type AutoTraceResult =
+  | { ok: true; facetId: string; tags: Record<string, string> }
+  | { ok: false; reason: 'no-job' | 'not-found' | 'error' };
 
 type Actions = {
   // Job-level
@@ -46,6 +53,13 @@ type Actions = {
 
   // Pick-from-map flow
   setPickingLocation: (on: boolean) => void;
+
+  // Auto-trace from OSM building footprints
+  autoTraceAtPoint: (point: LatLng) => Promise<AutoTraceResult>;
+
+  // Transient toast notices (auto-clear after a few seconds)
+  setNotice: (message: string, tone?: 'info' | 'error') => void;
+  clearNotice: () => void;
 };
 
 export const useStore = create<State & Actions>((set, get) => ({
@@ -54,6 +68,8 @@ export const useStore = create<State & Actions>((set, get) => ({
   activeFacetId: null,
   isDrawing: false,
   pickingLocation: false,
+  autoTracing: false,
+  notice: null,
 
   createJob: ({ customerName, address, center }) => {
     const id = newId();
@@ -238,6 +254,56 @@ export const useStore = create<State & Actions>((set, get) => ({
   },
 
   setPickingLocation: (on) => set({ pickingLocation: on }),
+
+  autoTraceAtPoint: async (point) => {
+    const { activeJobId, jobs } = get();
+    if (!activeJobId) return { ok: false, reason: 'no-job' };
+    set({ autoTracing: true });
+    try {
+      const building = await fetchBuildingAtPoint(point.lat, point.lng);
+      if (!building) return { ok: false, reason: 'not-found' };
+
+      const job = jobs.find((j) => j.id === activeJobId);
+      if (!job) return { ok: false, reason: 'no-job' };
+
+      const facetId = newId();
+      const color = FACET_COLORS[job.facets.length % FACET_COLORS.length];
+      const facet: Facet = {
+        id: facetId,
+        name: building.tags.name || `Facet ${job.facets.length + 1}`,
+        color,
+        vertices: building.vertices,
+        edges: building.vertices.map(() => ({ id: newId(), type: 'unset' as EdgeType })),
+        pitchRise: 6,
+      };
+
+      const next = jobs.map((j) =>
+        j.id === activeJobId
+          ? { ...j, facets: [...j.facets, facet], updatedAt: Date.now() }
+          : j,
+      );
+      saveJobs(next);
+      set({ jobs: next, activeFacetId: facetId, isDrawing: false });
+      return { ok: true, facetId, tags: building.tags };
+    } catch {
+      return { ok: false, reason: 'error' };
+    } finally {
+      set({ autoTracing: false });
+    }
+  },
+
+  setNotice: (message, tone = 'info') => {
+    set({ notice: { message, tone } });
+    // Auto-clear after 6s. Using window.setTimeout to avoid Node typings here.
+    if (typeof window !== 'undefined') {
+      window.setTimeout(() => {
+        const current = get().notice;
+        if (current && current.message === message) set({ notice: null });
+      }, 6000);
+    }
+  },
+
+  clearNotice: () => set({ notice: null }),
 }));
 
 // Convenience selectors

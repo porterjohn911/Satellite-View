@@ -4,6 +4,8 @@ import { useStore } from '../lib/store';
 
 export default function AddressBar() {
   const createJob = useStore((s) => s.createJob);
+  const autoTraceAtPoint = useStore((s) => s.autoTraceAtPoint);
+  const setNotice = useStore((s) => s.setNotice);
   const pickingLocation = useStore((s) => s.pickingLocation);
   const setPickingLocation = useStore((s) => s.setPickingLocation);
   const [query, setQuery] = useState('');
@@ -28,6 +30,19 @@ export default function AddressBar() {
       });
       setQuery('');
       setCustomer('');
+
+      // Try to auto-trace the roof from the OSM building footprint at the
+      // geocoded point. Failure is non-fatal — the user can still trace by hand.
+      const trace = await autoTraceAtPoint({ lat: result.lat, lng: result.lng });
+      if (!trace.ok) {
+        if (trace.reason === 'not-found') {
+          setNotice('No OSM building footprint at this address — trace by hand.', 'info');
+        } else if (trace.reason === 'error') {
+          setNotice('Auto-trace failed (network or Overpass). Trace by hand.', 'error');
+        }
+      } else {
+        setNotice('Auto-traced from OSM. Confirm pitch and tag edges.', 'info');
+      }
     } catch (err) {
       setError('Geocoding failed. Check your connection.');
     } finally {
@@ -58,7 +73,7 @@ export default function AddressBar() {
         className="field-btn field-btn-primary whitespace-nowrap"
         disabled={busy || !query.trim()}
       >
-        {busy ? 'Searching…' : 'Locate'}
+        {busy ? 'Working…' : 'Locate'}
       </button>
       <button
         type="button"
