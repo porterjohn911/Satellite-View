@@ -1,0 +1,71 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  background: #0d1117;
+  color: #f4f1e8;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+* { box-sizing: border-box; }
+
+/* Leaflet container needs explicit size */
+.leaflet-container {
+  background: #0d1117;
+  font-family: inherit;
+}
+
+/* Hide attribution flag/clutter on small screens but keep credit visible */
+.leaflet-control-attribution {
+  font-size: 9px !important;
+  background: rgba(13, 17, 23, 0.8) !important;
+  color: #8b949e !important;
+  padding: 2px 6px !important;
+}
+.leaflet-control-attribution a { color: #f5a623 !important; }
+
+/* Brutal-ish field-tool look */
+.field-btn {
+  @apply px-4 py-2 font-display text-xs uppercase tracking-wider border border-slate
+         bg-steel text-chalk transition-colors hover:bg-slate
+         disabled:opacity-40 disabled:cursor-not-allowed;
+}
+
+.field-btn-primary {
+  @apply bg-amber text-ink border-amber hover:bg-rust hover:text-chalk hover:border-rust;
+}
+
+.field-btn-danger {
+  @apply hover:bg-red-900 hover:border-red-900;
+}
+
+.field-input {
+  @apply bg-ink border border-slate text-chalk px-3 py-2 text-sm
+         focus:outline-none focus:border-amber placeholder:text-slate-500;
+}
+
+.field-label {
+  @apply font-display text-[10px] uppercase tracking-widest text-amber/80;
+}
+
+.metric-block {
+  @apply bg-ink/60 border-l-2 border-amber px-3 py-2;
+}
+
+.metric-value {
+  @apply font-display text-xl text-chalk leading-tight;
+}
+
+.metric-label {
+  @apply font-display text-[10px] uppercase tracking-widest text-chalk/60;
+}
+
+/* Reusable scrollbar */
+.thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.thin-scroll::-webkit-scrollbar-thumb { background: #2a3441; border-radius: 3px; }
+.thin-scroll::-webkit-scrollbar-track { background: transparent; }
