@@ -4,6 +4,8 @@ import { useStore } from '../lib/store';
 
 export default function AddressBar() {
   const createJob = useStore((s) => s.createJob);
+  const pickingLocation = useStore((s) => s.pickingLocation);
+  const setPickingLocation = useStore((s) => s.setPickingLocation);
   const [query, setQuery] = useState('');
   const [customer, setCustomer] = useState('');
   const [busy, setBusy] = useState(false);
@@ -33,6 +35,10 @@ export default function AddressBar() {
     }
   }
 
+  function onTogglePick() {
+    setPickingLocation(!pickingLocation);
+  }
+
   return (
     <form onSubmit={onSearch} className="flex flex-col sm:flex-row gap-2">
       <input
@@ -46,7 +52,6 @@ export default function AddressBar() {
         placeholder="Street address, city, state"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        required
       />
       <button
         type="submit"
@@ -54,6 +59,14 @@ export default function AddressBar() {
         disabled={busy || !query.trim()}
       >
         {busy ? 'Searching…' : 'Locate'}
+      </button>
+      <button
+        type="button"
+        onClick={onTogglePick}
+        className={`field-btn whitespace-nowrap ${pickingLocation ? 'field-btn-primary' : ''}`}
+        title="Tap on the map to drop a pin at the property"
+      >
+        {pickingLocation ? 'Cancel pin' : 'Pick on map'}
       </button>
       {error && (
         <div className="text-xs text-red-400 self-center sm:ml-2 w-full sm:w-auto">

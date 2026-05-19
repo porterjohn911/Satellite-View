@@ -22,6 +22,7 @@ type State = {
   activeJobId: string | null;
   activeFacetId: string | null;
   isDrawing: boolean;
+  pickingLocation: boolean;
 };
 
 type Actions = {
@@ -42,6 +43,9 @@ type Actions = {
   setEdgeType: (facetId: string, edgeIndex: number, type: EdgeType) => void;
   setFacetPitch: (facetId: string, rise: number) => void;
   renameFacet: (id: string, name: string) => void;
+
+  // Pick-from-map flow
+  setPickingLocation: (on: boolean) => void;
 };
 
 export const useStore = create<State & Actions>((set, get) => ({
@@ -49,6 +53,7 @@ export const useStore = create<State & Actions>((set, get) => ({
   activeJobId: null,
   activeFacetId: null,
   isDrawing: false,
+  pickingLocation: false,
 
   createJob: ({ customerName, address, center }) => {
     const id = newId();
@@ -231,6 +236,8 @@ export const useStore = create<State & Actions>((set, get) => ({
   renameFacet: (id, name) => {
     get().updateFacet(id, { name });
   },
+
+  setPickingLocation: (on) => set({ pickingLocation: on }),
 }));
 
 // Convenience selectors
